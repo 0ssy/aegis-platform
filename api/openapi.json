@@ -1,0 +1,1771 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "AEGIS Developer API",
+    "version": "1.0.0",
+    "description": "Authenticated local-first API for projects, environments, services, source-pinned builds, deployment history and environment promotion. Includes scoped RBAC audit, provider catalogue, and evidence-linked operational intelligence endpoints when configured."
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:8765",
+      "description": "Local loopback control plane; HTTPS is required for non-loopback deployments."
+    }
+  ],
+  "security": [
+    {
+      "BearerAuth": []
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  },
+  "paths": {
+    "/healthz": {
+      "get": {
+        "security": [],
+        "summary": "Control-plane health",
+        "responses": {
+          "200": {
+            "description": "Healthy"
+          }
+        }
+      }
+    },
+    "/v1/projects": {
+      "get": {
+        "summary": "List projects",
+        "responses": {
+          "200": {
+            "description": "Project catalogue"
+          }
+        }
+      },
+      "post": {
+        "summary": "Create project",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "project_id",
+                  "name"
+                ],
+                "properties": {
+                  "project_id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        }
+      }
+    },
+    "/v1/projects/{project_id}": {
+      "parameters": [
+        {
+          "name": "project_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Get project",
+        "responses": {
+          "200": {
+            "description": "Project"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete project and catalogue children",
+        "responses": {
+          "200": {
+            "description": "Deleted"
+          }
+        }
+      }
+    },
+    "/v1/projects/{project_id}/environments": {
+      "parameters": [
+        {
+          "name": "project_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "summary": "List environments",
+        "responses": {
+          "200": {
+            "description": "Environments"
+          }
+        }
+      },
+      "post": {
+        "summary": "Create environment",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "environment_id",
+                  "name"
+                ],
+                "properties": {
+                  "environment_id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created"
+          }
+        }
+      }
+    },
+    "/v1/projects/{project_id}/environments/{environment_id}/services/{service_id}": {
+      "parameters": [
+        {
+          "name": "project_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "environment_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "service_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Get service definition",
+        "responses": {
+          "200": {
+            "description": "Service"
+          }
+        }
+      },
+      "put": {
+        "summary": "Create or revise service definition",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "context_path",
+                  "workload_id",
+                  "node_id",
+                  "generation",
+                  "config"
+                ],
+                "properties": {
+                  "context_path": {
+                    "type": "string"
+                  },
+                  "dockerfile": {
+                    "type": "string"
+                  },
+                  "workload_id": {
+                    "type": "string"
+                  },
+                  "node_id": {
+                    "type": "string"
+                  },
+                  "generation": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "config": {
+                    "type": "object"
+                  },
+                  "readiness_probe": {
+                    "type": "string",
+                    "enum": [
+                      "oci_healthcheck"
+                    ]
+                  },
+                  "source": {
+                    "type": "object",
+                    "required": [
+                      "type",
+                      "repository",
+                      "revision"
+                    ],
+                    "properties": {
+                      "type": {
+                        "const": "git"
+                      },
+                      "repository": {
+                        "type": "string"
+                      },
+                      "revision": {
+                        "type": "string",
+                        "pattern": "^[0-9a-fA-F]{40,64}$"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated"
+          },
+          "201": {
+            "description": "Created"
+          },
+          "400": {
+            "description": "Invalid definition"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete service definition",
+        "responses": {
+          "200": {
+            "description": "Deleted"
+          }
+        }
+      }
+    },
+    "/v1/projects/{project_id}/environments/{environment_id}/services/{service_id}/deploy": {
+      "post": {
+        "summary": "Build and deploy stored service revision",
+        "responses": {
+          "202": {
+            "description": "Deployment accepted"
+          },
+          "422": {
+            "description": "Build or deployment rejected"
+          }
+        }
+      }
+    },
+    "/v1/projects/{project_id}/environments/{environment_id}/services/{service_id}/deployments": {
+      "get": {
+        "summary": "List deployment history",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Append-only deployment history"
+          }
+        }
+      }
+    },
+    "/v1/projects/{project_id}/environments/{environment_id}/services/{service_id}/promote": {
+      "post": {
+        "summary": "Promote a service definition to another environment",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "target_environment_id"
+                ],
+                "properties": {
+                  "target_environment_id": {
+                    "type": "string"
+                  },
+                  "target_generation": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Promoted definition"
+          }
+        }
+      }
+    },
+    "/openapi.json": {
+      "get": {
+        "summary": "OpenAPI contract",
+        "responses": {
+          "200": {
+            "description": "OpenAPI 3.1 document"
+          }
+        }
+      }
+    },
+    "/dashboard": {
+      "get": {
+        "security": [],
+        "summary": "Developer console HTML",
+        "responses": {
+          "200": {
+            "description": "Static browser developer console"
+          }
+        }
+      }
+    },
+    "/v1/projects/{project_id}/environments/{environment_id}/services/{service_id}/events": {
+      "get": {
+        "summary": "Stream deployment status events using Server-Sent Events",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "environment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "service_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "after_id",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "timeout",
+            "in": "query",
+            "schema": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 60
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "text/event-stream",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/artifacts": {
+      "get": {
+        "summary": "List locally registered immutable OCI artifacts",
+        "responses": {
+          "200": {
+            "description": "Artifact metadata; filesystem paths are not disclosed"
+          },
+          "503": {
+            "description": "Artifact registry unavailable"
+          },
+          "400": {
+            "description": "Scope required when scoped RBAC is enabled"
+          }
+        },
+        "parameters": [
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Required when scoped RBAC is enabled; filters by project scope."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            }
+          }
+        ]
+      }
+    },
+    "/v1/artifacts/{artifact_id}": {
+      "parameters": [
+        {
+          "name": "artifact_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Inspect and checksum-verify a registered OCI artifact",
+        "responses": {
+          "200": {
+            "description": "Verified artifact metadata"
+          },
+          "404": {
+            "description": "Artifact not found"
+          }
+        }
+      }
+    },
+    "/v1/projects/{project_id}/environments/{environment_id}/services/{service_id}/rollout": {
+      "post": {
+        "summary": "Start health-gated progressive rollout using configured ingress and rollout adapters",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "environment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "service_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "target_node_id"
+                ],
+                "properties": {
+                  "target_node_id": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Rollout accepted"
+          },
+          "422": {
+            "description": "Readiness or rollout policy rejected the request"
+          },
+          "503": {
+            "description": "Managed progressive rollouts are not configured"
+          }
+        }
+      }
+    },
+    "/v1/audit": {
+      "get": {
+        "summary": "Read authorization audit and verify hash chain",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000,
+              "default": 100
+            }
+          },
+          {
+            "name": "after_sequence",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Audit events and chain verification"
+          },
+          "403": {
+            "description": "RBAC permission denied"
+          },
+          "503": {
+            "description": "IAM store unavailable"
+          }
+        }
+      }
+    },
+    "/v1/providers": {
+      "get": {
+        "summary": "List enabled infrastructure providers",
+        "responses": {
+          "200": {
+            "description": "Provider descriptors and capabilities"
+          },
+          "403": {
+            "description": "RBAC permission denied"
+          },
+          "503": {
+            "description": "Provider catalogue unavailable"
+          }
+        }
+      },
+      "post": {
+        "summary": "Register a provider descriptor; an existing provider ID cannot be replaced",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "provider_id",
+                  "display_name",
+                  "provider_type",
+                  "endpoint",
+                  "capabilities"
+                ],
+                "properties": {
+                  "provider_id": {
+                    "type": "string"
+                  },
+                  "display_name": {
+                    "type": "string"
+                  },
+                  "provider_type": {
+                    "type": "string"
+                  },
+                  "endpoint": {
+                    "type": "string"
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "capabilities": {
+                    "type": "object",
+                    "additionalProperties": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Provider registered"
+          },
+          "400": {
+            "description": "Invalid provider descriptor"
+          },
+          "403": {
+            "description": "RBAC permission denied"
+          },
+          "409": {
+            "description": "Provider ID already exists and provider identity replacement is forbidden"
+          },
+          "503": {
+            "description": "Provider catalogue unavailable"
+          }
+        }
+      }
+    },
+    "/v1/intelligence/evidence": {
+      "post": {
+        "summary": "Append operational evidence",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "subject",
+                  "evidence_type",
+                  "payload"
+                ],
+                "properties": {
+                  "subject": {
+                    "type": "string"
+                  },
+                  "evidence_type": {
+                    "type": "string"
+                  },
+                  "payload": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Evidence recorded"
+          },
+          "400": {
+            "description": "Invalid evidence"
+          },
+          "403": {
+            "description": "RBAC permission denied"
+          },
+          "503": {
+            "description": "Evidence store unavailable"
+          }
+        }
+      }
+    },
+    "/v1/intelligence/assessments": {
+      "get": {
+        "summary": "List persisted evidence-linked assessments for a subject",
+        "parameters": [
+          {
+            "name": "subject",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Persisted advisory operational assessments; does not create a new assessment"
+          },
+          "403": {
+            "description": "RBAC permission denied"
+          },
+          "404": {
+            "description": "No evidence for subject"
+          }
+        }
+      },
+      "post": {
+        "summary": "Create and persist an evidence-linked assessment for a subject",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "subject"
+                ],
+                "properties": {
+                  "subject": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Advisory operational assessment"
+          },
+          "403": {
+            "description": "RBAC permission denied"
+          },
+          "404": {
+            "description": "No evidence for subject"
+          }
+        }
+      }
+    },
+    "/v1/iam/roles": {
+      "get": {
+        "summary": "List scoped role bindings",
+        "parameters": [
+          {
+            "name": "principal_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Role bindings"
+          },
+          "403": {
+            "description": "iam.manage permission denied"
+          }
+        }
+      },
+      "post": {
+        "summary": "Grant a scoped role to a principal",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "principal_id",
+                  "role",
+                  "scope"
+                ],
+                "properties": {
+                  "principal_id": {
+                    "type": "string"
+                  },
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "viewer",
+                      "developer",
+                      "operator",
+                      "security_admin",
+                      "organization_admin"
+                    ]
+                  },
+                  "scope": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Role binding created"
+          },
+          "400": {
+            "description": "Invalid role binding"
+          },
+          "403": {
+            "description": "iam.manage permission denied"
+          }
+        }
+      }
+    },
+    "/v1/iam/roles/revoke": {
+      "post": {
+        "summary": "Revoke a scoped role from a principal",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "principal_id",
+                  "role",
+                  "scope"
+                ],
+                "properties": {
+                  "principal_id": {
+                    "type": "string"
+                  },
+                  "role": {
+                    "type": "string"
+                  },
+                  "scope": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Role binding revoked"
+          },
+          "403": {
+            "description": "iam.manage permission denied"
+          },
+          "404": {
+            "description": "Role binding not found"
+          }
+        }
+      }
+    },
+    "/v1/providers/{provider_id}/health": {
+      "parameters": [
+        {
+          "name": "provider_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Run a non-destructive conformance check for an in-process provider adapter",
+        "responses": {
+          "200": {
+            "description": "Provider healthy and conformant"
+          },
+          "403": {
+            "description": "RBAC permission denied"
+          },
+          "404": {
+            "description": "Adapter not available in this runtime"
+          },
+          "503": {
+            "description": "Provider unhealthy or catalog unavailable"
+          }
+        }
+      }
+    },
+    "/v1/iam/tokens": {
+      "get": {
+        "summary": "List API token metadata without revealing token values",
+        "parameters": [
+          {
+            "name": "principal_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Token metadata"
+          },
+          "403": {
+            "description": "iam.manage permission denied"
+          }
+        }
+      },
+      "post": {
+        "summary": "Issue a one-time API token for a principal",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "principal_id"
+                ],
+                "properties": {
+                  "principal_id": {
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string"
+                  },
+                  "expires_in_seconds": {
+                    "type": "integer",
+                    "minimum": 60,
+                    "maximum": 31536000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Issued token value is returned once"
+          },
+          "400": {
+            "description": "Invalid token request"
+          },
+          "403": {
+            "description": "iam.manage permission denied"
+          }
+        }
+      }
+    },
+    "/v1/iam/tokens/revoke": {
+      "post": {
+        "summary": "Revoke an API token",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "token_id"
+                ],
+                "properties": {
+                  "token_id": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Token revoked"
+          },
+          "403": {
+            "description": "iam.manage permission denied"
+          },
+          "404": {
+            "description": "Token not found or already revoked"
+          }
+        }
+      }
+    },
+    "/v1/intelligence/dependencies": {
+      "get": {
+        "summary": "Read the evidence-backed service dependency graph",
+        "parameters": [
+          {
+            "name": "subject",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Dependency graph with evidence references"
+          },
+          "400": {
+            "description": "Invalid subject"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      },
+      "post": {
+        "summary": "Register an evidence-backed service dependency",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "subject",
+                  "dependent",
+                  "dependency",
+                  "evidence_id"
+                ],
+                "properties": {
+                  "subject": {
+                    "type": "string"
+                  },
+                  "dependent": {
+                    "type": "string"
+                  },
+                  "dependency": {
+                    "type": "string"
+                  },
+                  "evidence_id": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Existing identical edge"
+          },
+          "201": {
+            "description": "Dependency edge created"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "409": {
+            "description": "Cycle, conflicting edge or invalid evidence"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/intelligence/dependencies/impact": {
+      "post": {
+        "summary": "Trace advisory potential impact from failed dependencies",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "subject",
+                  "failed_nodes"
+                ],
+                "properties": {
+                  "subject": {
+                    "type": "string"
+                  },
+                  "failed_nodes": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Advisory dependency impact paths; no remediation is executed"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/v1/intelligence/slo/evaluate": {
+      "post": {
+        "summary": "Evaluate request-based SLO and error budget from integrity-checked SLI evidence",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "subject",
+                  "target",
+                  "window_seconds"
+                ],
+                "properties": {
+                  "subject": {
+                    "type": "string"
+                  },
+                  "target": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "exclusiveMaximum": 1
+                  },
+                  "window_seconds": {
+                    "type": "integer",
+                    "minimum": 60,
+                    "maximum": 2678400
+                  },
+                  "service_id": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Advisory SLO evaluation: MET, BREACHED or NO_DATA"
+          },
+          "400": {
+            "description": "Invalid SLO request or SLI evidence"
+          },
+          "403": {
+            "description": "RBAC permission denied"
+          }
+        }
+      }
+    },
+    "/v1/providers/operations": {
+      "get": {
+        "summary": "List durable provider lifecycle operations filtered by project scope and state",
+        "parameters": [
+          {
+            "name": "scope",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "RUNNING",
+                "SUCCEEDED",
+                "FAILED"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Provider lifecycle operation history"
+          },
+          "400": {
+            "description": "Scope or filter is invalid"
+          },
+          "403": {
+            "description": "RBAC permission denied"
+          }
+        }
+      }
+    },
+    "/v1/providers/{provider_id}/operations": {
+      "parameters": [
+        {
+          "name": "provider_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "summary": "Execute a durable idempotent provider lifecycle operation",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "operation",
+                  "idempotency_key",
+                  "scope"
+                ],
+                "properties": {
+                  "operation": {
+                    "type": "string",
+                    "enum": [
+                      "provision_volume",
+                      "delete_volume",
+                      "create_snapshot",
+                      "delete_snapshot",
+                      "create_backup",
+                      "delete_backup",
+                      "restore_backup"
+                    ]
+                  },
+                  "idempotency_key": {
+                    "type": "string"
+                  },
+                  "scope": {
+                    "type": "string"
+                  },
+                  "resource_id": {
+                    "type": "string"
+                  },
+                  "capacity_bytes": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "snapshot_id": {
+                    "type": "string"
+                  },
+                  "backup_id": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Provider lifecycle operation result"
+          },
+          "400": {
+            "description": "Invalid operation request"
+          },
+          "403": {
+            "description": "RBAC permission denied"
+          },
+          "409": {
+            "description": "Idempotency, quota, adapter or lifecycle conflict"
+          }
+        }
+      }
+    },
+    "/v1/providers/{provider_id}/operations/{operation_id}/reconcile": {
+      "parameters": [
+        {
+          "name": "provider_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "operation_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "scope",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "summary": "Reconcile a RUNNING operation using provider-observed state; UNKNOWN is never guessed",
+        "responses": {
+          "200": {
+            "description": "Verified operation state"
+          },
+          "403": {
+            "description": "RBAC permission denied"
+          },
+          "409": {
+            "description": "Provider cannot verify or operation is outside the requested scope"
+          }
+        }
+      }
+    },
+    "/auth/oidc/start": {
+      "get": {
+        "summary": "Begin OIDC authorization-code flow with PKCE and browser-bound state",
+        "responses": {
+          "303": {
+            "description": "Redirect to configured identity provider"
+          },
+          "404": {
+            "description": "Browser OIDC is not configured"
+          }
+        }
+      }
+    },
+    "/auth/oidc/callback": {
+      "get": {
+        "summary": "Complete OIDC callback, verify ID token and issue opaque session cookies",
+        "responses": {
+          "303": {
+            "description": "Redirect to dashboard with Secure session cookies"
+          },
+          "400": {
+            "description": "Invalid callback"
+          },
+          "401": {
+            "description": "OIDC authentication failed"
+          }
+        }
+      }
+    },
+    "/auth/oidc/logout": {
+      "post": {
+        "summary": "Revoke the current browser session (requires CSRF header)",
+        "responses": {
+          "303": {
+            "description": "Redirect after session revocation"
+          },
+          "401": {
+            "description": "Browser session required"
+          },
+          "403": {
+            "description": "CSRF validation failed"
+          }
+        }
+      }
+    },
+    "/v1/intelligence/capacity/forecast": {
+      "post": {
+        "summary": "Project capacity trends using an advisory linear regression over integrity-checked telemetry",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "subject",
+                  "horizon_seconds"
+                ],
+                "properties": {
+                  "subject": {
+                    "type": "string"
+                  },
+                  "horizon_seconds": {
+                    "type": "integer",
+                    "minimum": 60,
+                    "maximum": 2678400
+                  },
+                  "lookback_seconds": {
+                    "type": "integer",
+                    "minimum": 300,
+                    "maximum": 2678400
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Advisory forecast with AVAILABLE or INSUFFICIENT_DATA status"
+          },
+          "400": {
+            "description": "Invalid forecast request"
+          },
+          "403": {
+            "description": "RBAC permission denied"
+          }
+        }
+      }
+    },
+    "/v1/artifacts/{artifact_id}/sbom": {
+      "parameters": [
+        {
+          "name": "artifact_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Retrieve the integrity-verified immutable SBOM attached to an artifact",
+        "responses": {
+          "200": {
+            "description": "Validated CycloneDX or SPDX JSON SBOM"
+          },
+          "404": {
+            "description": "Artifact or SBOM not found"
+          }
+        }
+      },
+      "put": {
+        "summary": "Attach one immutable CycloneDX or SPDX JSON SBOM to an artifact",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "document"
+                ],
+                "properties": {
+                  "document": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "SBOM attached or identical existing SBOM returned"
+          },
+          "400": {
+            "description": "Unsupported or malformed SBOM; published SBOM cannot be replaced"
+          },
+          "404": {
+            "description": "Artifact not found"
+          },
+          "409": {
+            "description": "A different SBOM is already immutably attached"
+          }
+        }
+      }
+    },
+    "/v1/builds": {
+      "get": {
+        "summary": "List persistent build records for a required project scope",
+        "parameters": [
+          {
+            "name": "scope",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Scoped build records"
+          },
+          "400": {
+            "description": "Scope or limit is invalid"
+          }
+        }
+      },
+      "post": {
+        "summary": "Execute a local build in the configured OCI worker",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "scope",
+                  "context_path"
+                ],
+                "properties": {
+                  "scope": {
+                    "type": "string"
+                  },
+                  "context_path": {
+                    "type": "string"
+                  },
+                  "dockerfile": {
+                    "type": "string"
+                  },
+                  "build_id": {
+                    "type": "string"
+                  },
+                  "sbom_format": {
+                    "type": "string",
+                    "enum": [
+                      "CycloneDX",
+                      "SPDX"
+                    ],
+                    "default": "CycloneDX"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Build succeeded; when artifact registry is configured the immutable artifact, provenance, and generated SBOM are published."
+          },
+          "422": {
+            "description": "Build executed and failed"
+          }
+        }
+      }
+    },
+    "/v1/builds/{build_id}": {
+      "parameters": [
+        {
+          "name": "build_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Read a build record without disclosing the worker filesystem path",
+        "responses": {
+          "200": {
+            "description": "Build record"
+          },
+          "404": {
+            "description": "Build not found in scope"
+          }
+        }
+      }
+    },
+    "/v1/artifact-tags": {
+      "get": {
+        "summary": "List immutable tags scoped to a project",
+        "parameters": [
+          {
+            "name": "scope",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Project artifact tags"
+          }
+        }
+      },
+      "post": {
+        "summary": "Assign an immutable project-scoped tag to a verified artifact",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "scope",
+                  "tag",
+                  "artifact_id"
+                ],
+                "properties": {
+                  "scope": {
+                    "type": "string"
+                  },
+                  "tag": {
+                    "type": "string"
+                  },
+                  "artifact_id": {
+                    "type": "string",
+                    "pattern": "^sha256:[0-9a-f]{64}$"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Tag assigned"
+          },
+          "403": {
+            "description": "Artifact is not owned by this project"
+          },
+          "409": {
+            "description": "Tag already names another immutable artifact"
+          }
+        }
+      }
+    },
+    "/v1/artifact-tags/{scope}/{tag}": {
+      "parameters": [
+        {
+          "name": "scope",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "tag",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Resolve a project-scoped artifact tag",
+        "responses": {
+          "200": {
+            "description": "Verified tag target"
+          },
+          "404": {
+            "description": "Tag not found"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Remove a tag reference without deleting its immutable artifact",
+        "responses": {
+          "200": {
+            "description": "Tag removed"
+          },
+          "404": {
+            "description": "Tag not found"
+          }
+        }
+      }
+    },
+    "/v1/artifact-retention": {
+      "post": {
+        "summary": "Prune old untagged artifacts in one project",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "scope",
+                  "keep",
+                  "older_than_seconds"
+                ],
+                "properties": {
+                  "scope": {
+                    "type": "string"
+                  },
+                  "keep": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "older_than_seconds": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Removed artifact IDs; tagged artifacts are preserved"
+          }
+        }
+      }
+    }
+  }
+}
